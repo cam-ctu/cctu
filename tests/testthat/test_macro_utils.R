@@ -112,7 +112,14 @@ test_that("Extract form", {
   df <- apply_macro_dict(dt, dlu, clu)
   lb <- extract_form(df, "Lab")
   expect_equal(names(lb)[1:4], c("avisit", "bili", "alt", "perf"))
-})
+
+# When there is  column(s) missing from the data
+  dt2 <- dt |> dplyr::select(-dplyr::starts_with("BILI"))
+  df <- apply_macro_dict(dt2, dlu, clu)
+  expect_no_error( lb <- extract_form(df, "Lab"))
+
+
+  })
 
 
 

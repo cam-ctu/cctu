@@ -48,6 +48,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Simon Bond \email{simon.bond7@nhs.net}
   \item Alimu Dayimu
 }
 

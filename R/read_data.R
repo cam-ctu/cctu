@@ -131,13 +131,14 @@ read_data.character <- function(x,
       fun <- readxl::read_excel
       allowed_args <- names(formals(readxl::read_excel))
     }
-  } else if (all(!grepl("read", deparse(substitute(fun))))) {
-    warning(
-      paste(
-        "this function is designed to be used for reading in data. You are calling:",
-        paste(deparse(substitute(fun)), collapse = ", ")
-      )
-    )
+  }else{
+    if (all(!grepl("read", deparse(substitute(fun))))) {
+      warning(
+        paste(
+          "this function is designed to be used for reading in data. You are calling:",
+          paste(deparse(substitute(fun)), collapse = ", ")
+        )
+      )}
     allowed_args <- names(formals(fun))
   }
   # Checking dots for acceptable arguments

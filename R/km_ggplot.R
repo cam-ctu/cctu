@@ -33,8 +33,8 @@
 #' but modified by authors of \code{cctu} package.
 #' @export
 #' @importFrom ggplot2 ggplot aes geom_step scale_y_continuous
-#' scale_x_continuous theme  element_text layer_scales  labs xlab ylab unit
-#' element_blank geom_text annotate
+#'   scale_x_continuous theme  element_text layer_scales  labs xlab ylab unit
+#'   element_blank geom_text annotate
 #' @importFrom survival survdiff
 #' @importFrom lifecycle deprecated is_present deprecate_warn
 #' @examples

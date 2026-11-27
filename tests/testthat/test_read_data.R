@@ -12,7 +12,6 @@ data_table <- data.frame(
 
 
 
-
 test_that("basic case", {
   expect_is(data_table_summary(data_table), "data.frame")
   options("verbose" = TRUE)
@@ -108,3 +107,8 @@ test_that("different extra argument",{
 
 })
 
+test_that("supplying function",{
+
+expect_no_error( read_data(data_table[1,], fun=read.delim, sep=","))
+
+})

@@ -12,7 +12,6 @@ Depends:
 License: GPL-2
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.3.3
 Imports: 
   data.table, 
   ggplot2, 
@@ -61,3 +60,4 @@ Repository: local-cran
 Config/testthat/edition: 3
 URL: https://cam-ctu.github.io/cctu/, https://github.com/cam-ctu/cctu
 BugReports: https://github.com/cam-ctu/cctu/issues
+Config/roxygen2/version: 8.1.1

@@ -15,6 +15,13 @@
 #' `bold`, `bgcol`, and `span`. Token order in the assembled string is
 #' fixed: `bold;bgcol;span;indent;col`.
 #'
+#' If `x` already carries a `row_style` (e.g. the output of [cttab_format()]
+#' or an earlier `format_table()` call), the new styles are layered on top
+#' of it by default: existing tokens are kept, a token already on a row is
+#' not duplicated, and a new `bgcol` / `col` replaces that row's previous
+#' fill / text colour. Set `append = FALSE` to discard the existing styling
+#' and start from scratch.
+#'
 #' @param x A data.frame or matrix.
 #' @param bold,bgcol,span,indent Integer vectors of row indices (1-based)
 #'   that should carry the corresponding style. `NULL` (default) means
@@ -26,6 +33,9 @@
 #' @param col Integer vector of row indices whose text should be coloured.
 #' @param col_color A color for the text of rows in `col`. Same format as
 #'   `bgcol_color`. Required when `col` is non-`NULL`.
+#' @param append Logical. `TRUE` (default) merges the new styles into any
+#'   existing `row_style` on `x`; `FALSE` replaces it. Appending requires
+#'   the existing `row_style` to have one entry per row of `x`.
 #'
 #' @return `x`, unchanged in shape, with `attr(x, "row_style")` set to
 #'   a character vector of length `nrow(x)`.
@@ -40,6 +50,12 @@
 #' # Custom background and text colors
 #' df2 <- format_table(df, bgcol = 1, bgcol_color = "steelblue", col = 2:3, col_color = "red")
 #' attr(df2, "row_style")
+#' # [1] "bold;bgcol:4682B4;span" "indent;col:FF0000"      "indent;col:FF0000"
+#'
+#' # Discard the existing styling instead of adding to it
+#' df3 <- format_table(df2, bold = 2, append = FALSE)
+#' attr(df3, "row_style")
+#' # [1] ""     "bold" ""
 format_table <- function(x,
                          bold        = NULL,
                          bgcol       = NULL,
@@ -47,9 +63,13 @@ format_table <- function(x,
                          span        = NULL,
                          indent      = NULL,
                          col         = NULL,
-                         col_color   = NULL) {
+                         col_color   = NULL,
+                         append      = TRUE) {
   if (!is.data.frame(x) && !is.matrix(x)) {
     stop("`x` must be a data.frame or matrix.")
+  }
+  if (!isTRUE(append) && !isFALSE(append)) {
+    stop("`append` must be TRUE or FALSE.")
   }
   n <- nrow(x)
 
@@ -100,18 +120,45 @@ format_table <- function(x,
   bgcol_token <- if (!is.null(bgcol_hex)) paste0("bgcol:", bgcol_hex) else "bgcol"
   col_token   <- if (!is.null(col_hex))   paste0("col:",   col_hex)   else NULL
 
-  rs <- character(n)
-  add_token <- function(rs, idx, token) {
-    if (length(idx) == 0L || is.null(token)) return(rs)
-    cur <- rs[idx]
-    rs[idx] <- ifelse(nzchar(cur), paste(cur, token, sep = ";"), token)
-    rs
+  # Per-row token vectors, seeded from the existing row_style when appending.
+  toks <- rep(list(character(0)), n)
+  old  <- attr(x, "row_style", exact = TRUE)
+  if (append && !is.null(old)) {
+    if (length(old) != n) {
+      stop("`x` has ", n, " rows but its existing `row_style` has length ",
+           length(old), " (was `x` subset after styling?). ",
+           "Use `append = FALSE` to restyle from scratch.")
+    }
+    old <- as.character(unname(old))
+    old[is.na(old)] <- ""
+    toks <- lapply(strsplit(old, ";", fixed = TRUE), trimws)
   }
-  rs <- add_token(rs, bold_i,   "bold")
-  rs <- add_token(rs, bgcol_i,  bgcol_token)
-  rs <- add_token(rs, span_i,   "span")
-  rs <- add_token(rs, indent_i, "indent")
-  rs <- add_token(rs, col_i,    col_token)
+
+  # A token's kind is the part before any ":" payload (bgcol:FF0000 -> bgcol).
+  # Setting a token drops any token of the same kind already on the row, so
+  # re-applying is idempotent and a new colour replaces the old one (the XSLT
+  # reads only the first bgcol / col token on a row).
+  token_kind <- function(t) sub(":.*$", "", t)
+  set_token <- function(toks, idx, token) {
+    if (is.null(token)) return(toks)
+    kind <- token_kind(token)
+    for (i in idx) {
+      toks[[i]] <- c(toks[[i]][token_kind(toks[[i]]) != kind], token)
+    }
+    toks
+  }
+  toks <- set_token(toks, bold_i,   "bold")
+  toks <- set_token(toks, bgcol_i,  bgcol_token)
+  toks <- set_token(toks, span_i,   "span")
+  toks <- set_token(toks, indent_i, "indent")
+  toks <- set_token(toks, col_i,    col_token)
+
+  # Canonical order; unrecognised tokens are kept, after the known ones.
+  canon <- c("bold", "bgcol", "span", "indent", "col")
+  rs <- vapply(toks, function(t) {
+    t <- t[nzchar(t)]
+    paste(t[order(match(token_kind(t), canon), na.last = TRUE)], collapse = ";")
+  }, character(1))
 
   attr(x, "row_style") <- rs
   if (!inherits(x, "cttab")) {

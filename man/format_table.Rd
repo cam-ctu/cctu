@@ -12,7 +12,8 @@ format_table(
   span = NULL,
   indent = NULL,
   col = NULL,
-  col_color = NULL
+  col_color = NULL,
+  append = TRUE
 )
 }
 \arguments{
@@ -31,6 +32,10 @@ any R color name (e.g. `"red"`) or a 6-digit hex string (e.g. `"FF0000"`).
 
 \item{col_color}{A color for the text of rows in `col`. Same format as
 `bgcol_color`. Required when `col` is non-`NULL`.}
+
+\item{append}{Logical. `TRUE` (default) merges the new styles into any
+existing `row_style` on `x`; `FALSE` replaces it. Appending requires
+the existing `row_style` to have one entry per row of `x`.}
 }
 \value{
 `x`, unchanged in shape, with `attr(x, "row_style")` set to
@@ -52,6 +57,13 @@ spans all columns - typically a header / banner row), `"indent"`
 A row may carry any combination, e.g. a banner row appears in
 `bold`, `bgcol`, and `span`. Token order in the assembled string is
 fixed: `bold;bgcol;span;indent;col`.
+
+If `x` already carries a `row_style` (e.g. the output of [cttab_format()]
+or an earlier `format_table()` call), the new styles are layered on top
+of it by default: existing tokens are kept, a token already on a row is
+not duplicated, and a new `bgcol` / `col` replaces that row's previous
+fill / text colour. Set `append = FALSE` to discard the existing styling
+and start from scratch.
 }
 \examples{
 df <- data.frame(label = c("Group A", "n", "mean"), value = c("", "10", "3.4"))
@@ -62,6 +74,12 @@ attr(df, "row_style")
 # Custom background and text colors
 df2 <- format_table(df, bgcol = 1, bgcol_color = "steelblue", col = 2:3, col_color = "red")
 attr(df2, "row_style")
+# [1] "bold;bgcol:4682B4;span" "indent;col:FF0000"      "indent;col:FF0000"
+
+# Discard the existing styling instead of adding to it
+df3 <- format_table(df2, bold = 2, append = FALSE)
+attr(df3, "row_style")
+# [1] ""     "bold" ""
 }
 \seealso{
 [styled_table()], [write_table()], [cttab_format()].

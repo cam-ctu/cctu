@@ -422,6 +422,17 @@ df <- format_table(df,
 
 `col` requires `col_color` to be set — supplying one without the other emits a warning and the colour token is dropped. If you want the package default (a light grey fill), just omit `bgcol_color`.
 
+Calling `format_table()` on a table that already carries a `row_style` adds to the existing styling rather than replacing it. That is what the example above relies on: row 1 keeps its `bold;span` tokens and only its fill colour changes. A token already present on a row is not duplicated. A new `bgcol` or `col` replaces the row's previous fill or text colour instead of being stacked next to it. Pass `append = FALSE` to discard the old styling and start from scratch.
+
+The same applies to `cttab` output. To highlight a row without losing the banners, headers and indents, format the table first, then layer the extra style on:
+
+```{r echo=TRUE}
+X_hl <- format_table(cttab_format(X_long), bgcol = 3, bgcol_color = "yellow")
+attr(X_hl, "row_style")[1:4]
+```
+
+The row indices refer to the rows of the formatted table (what `print()` shows), not the long-format `cttab` object.
+
 Once stamped, hand the table off to `write_table()` (or the print method) the same way you would with a `cttab`:
 
 ```{r eval=FALSE}

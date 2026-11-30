@@ -388,17 +388,29 @@ extract_form <- function(data,
     dlu <- dlu[dlu$visit %in% visit, ]
   }
 
+  if(!is.null(vars_keep) && !all(vars_keep %in% names(data))){
+    message("Variable(s) ", paste(setdiff(vars_keep, names(data)), collapse = ", "),
+            " can not be found in the data.")
+    vars_keep <- intersect(vars_keep, names(data))
+  }
 
   data <- data.table::as.data.table(data)
 
   res <- lapply(unique(dlu$visit), function(v) {
     vars_selc <- dlu$shortcode[dlu$visit == v]
+    var_questions <- dlu$question[dlu$visit == v]
+
+    # Handle variables not in the data
+    vars_in_data <- vars_selc %in% names(data)
+    vars_selc <- vars_selc[vars_in_data]
+    var_questions <- var_questions[vars_in_data]
+
     dt <- data[, c(vars_keep, vars_selc), with = FALSE]
-    colnames(dt) <- c(vars_keep, dlu$question[dlu$visit == v])
+    colnames(dt) <- c(vars_keep, var_questions)
 
     # If the number of missing column equals to the number of variables
     dt$if.all.miss <- rowSums(apply(
-      dt[, dlu$question[dlu$visit == v], with = FALSE],
+      dt[, var_questions, with = FALSE],
       2,
       function(x) x %in% c(NA, "")
     )) == length(vars_selc)

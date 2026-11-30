@@ -143,6 +143,16 @@ test_that("Remove empty cols and rows", {
 
   ptreg <- extract_form(df, "PatientReg", rm_empty = "rows")
   expect_equal(dim(ptreg), c(sum(!is_empty(df$ARM)), 6))
+
+  # Removed empty columns pass for extract_form
+  df <- apply_macro_dict(dt, dlu, clu, clean_names = FALSE)
+  expect_no_error(extract_form(df, "PatientReg"))
+  expect_message(
+    extract_form(df, "PatientReg", vars_keep = "noname"),
+    "Variable(s) noname can not be found in the data.",
+    fixed = TRUE
+  )
+
 })
 
 
